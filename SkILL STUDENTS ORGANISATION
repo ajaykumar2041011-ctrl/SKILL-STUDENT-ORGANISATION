@@ -1,0 +1,256 @@
+import React, { useState, useEffect } from "react";
+
+// Single-file React component (Tailwind CSS required in host project)
+// Default export: SSOPortal
+// Replace the placeholders (GOOGLE_FORM_URL, RAZORPAY_PAYMENT_LINK) with your real links.
+
+export default function SSOPortal() {
+  const GOOGLE_FORM_URL = "REPLACE_WITH_YOUR_GOOGLE_FORM_EMBED_URL"; // example: https://docs.google.com/forms/d/e/xxxx/viewform?embedded=true
+  const RAZORPAY_PAYMENT_LINK = "REPLACE_WITH_YOUR_PAYMENT_LINK"; // or your hosted payment page / UPI link
+
+  const [route, setRoute] = useState("home");
+  const [adminMode, setAdminMode] = useState(false);
+  const [studentsCsv, setStudentsCsv] = useState("");
+  const [csvRows, setCsvRows] = useState([]);
+  const [quizResult, setQuizResult] = useState(null);
+  const [studentNameForCert, setStudentNameForCert] = useState("");
+
+  useEffect(() => {
+    if (!studentsCsv) return;
+    // small CSV parser (assumes header row + comma separated)
+    const rows = studentsCsv
+      .trim()
+      .split("\n")
+      .map((r) => r.split(","));
+    setCsvRows(rows);
+  }, [studentsCsv]);
+
+  // Sample quiz (you can expand/add questions or fetch from Sheet later)
+  const quiz = [
+    {
+      q: "HTML full form is?",
+      options: ["HyperText Markup Language", "Hyperlink Text Markup", "HyperText Make Language"],
+      a: 0,
+    },
+    {
+      q: "Which tag makes a paragraph in HTML?",
+      options: ["<div>", "<p>", "<span>"],
+      a: 1,
+    },
+    {
+      q: "CSS is used for?",
+      options: ["Structure", "Styling", "Database"],
+      a: 1,
+    },
+  ];
+
+  function handleCsvUpload(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => setStudentsCsv(e.target.result);
+    reader.readAsText(file);
+  }
+
+  function startQuiz() {
+    setRoute("quiz");
+    setQuizResult(null);
+  }
+
+  function submitQuiz(answers) {
+    let score = 0;
+    for (let i = 0; i < quiz.length; i++) if (answers[i] === quiz[i].a) score++;
+    setQuizResult({ score, total: quiz.length });
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 text-gray-900">
+      <header className="bg-white shadow">
+        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+          <h1 className="text-2xl font-bold">Skill Students Organization - Portal</h1>
+          <nav className="space-x-3">
+            <button onClick={() => setRoute("home")} className="px-3 py-2 rounded hover:bg-gray-100">Home</button>
+            <button onClick={() => setRoute("register")} className="px-3 py-2 rounded hover:bg-gray-100">Register</button>
+            <button onClick={() => setRoute("test")} className="px-3 py-2 rounded hover:bg-gray-100">Test</button>
+            <button onClick={() => setRoute("cert")} className="px-3 py-2 rounded hover:bg-gray-100">Certificate</button>
+            <button onClick={() => setAdminMode(!adminMode)} className="px-3 py-2 rounded bg-indigo-600 text-white">{adminMode ? "Exit Admin" : "Admin"}</button>
+          </nav>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto p-6">
+        {route === "home" && (
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div className="bg-white p-6 rounded-lg shadow">
+              <h2 className="text-xl font-semibold mb-2">Quick Start</h2>
+              <ol className="list-decimal list-inside space-y-1 text-sm">
+                <li>Click <strong>Register</strong> to fill the student registration form (Google Form).</li>
+                <li>Students will pay ₹50 using the payment link on the form (add UPI/razorpay).</li>
+                <li>Data will be collected in Google Sheets (auto) — export CSV to upload in Admin dashboard.</li>
+                <li>Use <strong>Test</strong> for online quizzes and <strong>Certificate</strong> to generate printable certificates.</li>
+              </ol>
+              <div className="mt-4">
+                <button onClick={() => setRoute("register")} className="px-4 py-2 rounded bg-green-600 text-white">Open Registration Form</button>
+                <a href={RAZORPAY_PAYMENT_LINK} target="_blank" rel="noreferrer" className="ml-3 px-4 py-2 rounded border">Payment Page</a>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-lg shadow">
+              <h2 className="text-xl font-semibold mb-2">Features Included</h2>
+              <ul className="list-disc list-inside text-sm space-y-1">
+                <li>Embedded Google Form for registration</li>
+                <li>Simple quiz system (client-side)</li>
+                <li>Admin CSV upload to view collected data</li>
+                <li>Printable certificate generator</li>
+                <li>Mobile-first responsive layout</li>
+              </ul>
+            </div>
+          </section>
+        )}
+
+        {route === "register" && (
+          <section className="bg-white rounded-lg shadow p-4">
+            <h2 className="text-lg font-semibold mb-2">Student Registration</h2>
+            <p className="text-sm mb-4">Form below is Google Form embed. Replace GOOGLE_FORM_URL in code with your form's embed URL.</p>
+            <div className="w-full h-[700px]">
+              {GOOGLE_FORM_URL.includes("REPLACE_WITH") ? (
+                <div className="h-full flex items-center justify-center border-2 border-dashed rounded">
+                  <span className="text-sm text-gray-500">Replace <code>GOOGLE_FORM_URL</code> in the source with your Google Form embed link to preview here.</span>
+                </div>
+              ) : (
+                <iframe src={GOOGLE_FORM_URL} className="w-full h-full" title="Registration Form" />
+              )}
+            </div>
+          </section>
+        )}
+
+        {route === "test" && (
+          <section className="bg-white rounded-lg shadow p-4">
+            <h2 className="text-lg font-semibold mb-2">Online Test / Quiz</h2>
+            <p className="text-sm mb-4">Client-side quiz — good for quick assessments. For production, fetch questions from Sheets or your backend.</p>
+            <div>
+              <button onClick={startQuiz} className="px-4 py-2 bg-indigo-600 text-white rounded">Start Quiz</button>
+              <div className="mt-4">
+                {route === "quiz" && (
+                  <Quiz onSubmit={submitQuiz} quiz={quiz} />
+                )}
+                {quizResult && (
+                  <div className="mt-4 p-4 bg-green-50 border rounded">
+                    <strong>Result:</strong> {quizResult.score} / {quizResult.total}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {route === "cert" && (
+          <section className="bg-white rounded-lg shadow p-4">
+            <h2 className="text-lg font-semibold">Generate Certificate (Printable)</h2>
+            <p className="text-sm mb-4">Type student name and press Generate → Print (Ctrl+P) or Save as PDF.</p>
+            <div className="space-y-3">
+              <input value={studentNameForCert} onChange={(e) => setStudentNameForCert(e.target.value)} placeholder="Student full name" className="w-full p-2 border rounded" />
+              <div className="p-4 border rounded bg-white">
+                <CertificatePreview name={studentNameForCert || "Student Name"} />
+              </div>
+              <div>
+                <button onClick={() => window.print()} className="px-4 py-2 rounded bg-green-600 text-white">Print / Save as PDF</button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {adminMode && (
+          <section className="mt-6 bg-white rounded-lg shadow p-4">
+            <h2 className="text-lg font-semibold mb-2">Admin Dashboard (CSV Upload)</h2>
+            <p className="text-sm mb-3">Export Google Sheets as CSV and upload here to view and filter quick stats.</p>
+            <div className="flex gap-3">
+              <input type="file" accept="text/csv" onChange={(e) => handleCsvUpload(e.target.files[0])} />
+              <button onClick={() => {navigator.clipboard.writeText(window.location.href)}} className="px-3 py-2 rounded border">Copy Portal Link</button>
+            </div>
+
+            {csvRows.length > 0 && (
+              <div className="mt-4">
+                <div className="text-sm mb-2">Preview (first 20 rows)</div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        {csvRows[0].map((h, i) => (
+                          <th key={i} className="p-2 border">{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {csvRows.slice(1, 21).map((r, ri) => (
+                        <tr key={ri}>
+                          {r.map((c, ci) => (
+                            <td key={ci} className="p-2 border">{c}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        <footer className="mt-8 text-xs text-gray-500">
+          Built for mobile-first operations. Replace placeholders in code and deploy on Netlify/Vercel.
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+function Quiz({ quiz, onSubmit }) {
+  const [answers, setAnswers] = useState(Array(quiz.length).fill(null));
+
+  function choose(qi, oi) {
+    const copy = [...answers];
+    copy[qi] = oi;
+    setAnswers(copy);
+  }
+
+  return (
+    <div className="space-y-4 mt-4">
+      {quiz.map((q, qi) => (
+        <div key={qi} className="p-3 border rounded bg-gray-50">
+          <div className="font-medium">{qi + 1}. {q.q}</div>
+          <div className="mt-2 space-y-2">
+            {q.options.map((opt, oi) => (
+              <label key={oi} className={`block p-2 rounded cursor-pointer ${answers[qi]===oi? 'bg-indigo-100':''}`}>
+                <input type="radio" name={`q${qi}`} checked={answers[qi]===oi} onChange={() => choose(qi, oi)} className="mr-2" /> {opt}
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div>
+        <button onClick={() => onSubmit(answers)} className="px-4 py-2 rounded bg-indigo-600 text-white">Submit Quiz</button>
+      </div>
+    </div>
+  );
+}
+
+function CertificatePreview({ name }) {
+  return (
+    <div className="w-full p-6 border rounded text-center" style={{fontFamily: 'serif'}}>
+      <div className="text-sm">Skill Students Organization</div>
+      <div className="text-2xl font-bold mt-2">Certificate of Completion</div>
+      <div className="mt-6">This is to certify that</div>
+      <div className="text-xl font-semibold mt-2">{name}</div>
+      <div className="mt-4">has successfully completed the skill assessment.</div>
+      <div className="flex justify-between mt-8">
+        <div>
+          <div className="text-sm">__________________</div>
+          <div className="text-xs">Director</div>
+        </div>
+        <div>
+          <div className="text-sm">__________________</div>
+          <div className="text-xs">Date</div>
+        </div>
+      </div>
+    </div>
+  );
+}
